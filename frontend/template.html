@@ -1,0 +1,168 @@
+<title>Solver da Ração</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,600&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--paper:#faf7f0;--ink:#1d1b18;--gray:#6b665c;--rule:#cfc8b8;--accent:#8c2f1b;--tint:#f1ece0;--card:#fffdf8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#171614;--ink:#ece7dc;--gray:#a29b8c;--rule:#3a3730;--accent:#e08a6f;--tint:#22201c;--card:#1d1b18;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#171614;--ink:#ece7dc;--gray:#a29b8c;--rule:#3a3730;--accent:#e08a6f;--tint:#22201c;--card:#1d1b18;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:'Source Serif 4',Georgia,serif;font-size:18px;line-height:1.5;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto}
+h1,h2{font-weight:600;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1}
+h2{font-size:24px;margin-bottom:6px}
+p{margin:.4em 0}
+.sans{font-family:'IBM Plex Sans',Arial,sans-serif}
+.label{font:600 12px 'IBM Plex Sans',Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--accent)}
+.sub{color:var(--gray)}
+section{margin-top:34px}
+.scroll{max-height:420px;overflow:auto;border:1px solid var(--rule);background:var(--card)}
+table{width:100%;border-collapse:collapse;font:14.5px 'IBM Plex Sans',sans-serif}
+th{position:sticky;top:0;background:var(--paper);text-align:right;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gray);padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap;cursor:pointer}
+th:first-child,td:first-child{text-align:left}
+td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;cursor:pointer}
+tbody tr:hover{background:var(--tint)}
+tr.sel{background:var(--tint);box-shadow:inset 3px 0 0 var(--accent)}
+tr.no td{color:var(--gray)}
+tfoot td{background:var(--paper);font-weight:600;border-top:2px solid var(--ink);cursor:default}
+.stack{display:flex;height:38px;border:1px solid var(--rule);margin:12px 0 8px}
+.stack div{height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font:15px 'IBM Plex Sans',sans-serif}
+.leg i{display:inline-block;width:11px;height:11px;margin-right:6px}
+.big{font-size:30px;font-weight:600}
+.box{border-left:4px solid var(--accent);background:var(--tint);padding:10px 16px;margin:10px 0}
+.small{font-size:14px;color:var(--gray)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.form label{font:13px 'IBM Plex Sans',sans-serif;color:var(--gray);display:block}
+.form input{width:100%;font:16px 'IBM Plex Sans',sans-serif;padding:7px 8px;background:var(--card);color:var(--ink);border:1px solid var(--rule)}
+button.go{font:600 15px 'IBM Plex Sans',sans-serif;background:var(--accent);color:var(--paper);border:0;padding:10px 20px;cursor:pointer}
+button.go:disabled{opacity:.5}
+#menu input[type=number]{width:90px;padding:4px 6px;font-size:14px}
+#menu td:first-child{cursor:default}
+.ok{color:#2f6b3a}.bad{color:#b3541e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ok{color:#7cc78a}:root:not([data-theme="light"]) .bad{color:#f0a070}}
+.pl,#menu td.pl{display:none}#menu.showpl .pl{display:table-cell}
+ul{margin:6px 0;padding-left:22px}
+li{margin:3px 0}
+</style>
+<div class="wrap">
+<p class="label">Pesquisa Operacional · RuFaS</p>
+<h1>A ração ideal de cada vaca</h1>
+<p class="sub">Para cada vaca, o solver calcula quantos quilos de cada alimento ela deve comer por dia, pelo menor custo, cumprindo as exigências do NASEM 2021.</p>
+
+<section id="nova">
+<p class="label">Calcular uma vaca</p>
+<h2>Informe a vaca e receba a melhor dieta</h2>
+<p>Preencha os dados e clique em Calcular. O solver devolve os quilos de cada alimento, pelo menor custo, cumprindo o NASEM 2021.</p>
+<div class="form">
+<div><label>Peso (kg)<input id="f_peso" type="number" value="620"></label></div>
+<div><label>Dias em lactação<input id="f_dim" type="number" value="60"></label></div>
+<div><label>Paridade<input id="f_par" type="number" value="2"></label></div>
+<div><label>Leite (kg/dia)<input id="f_leite" type="number" value="35"></label></div>
+<div><label>Gordura do leite (%)<input id="f_gord" type="number" step="0.1" value="3.7"></label></div>
+<div><label>Proteína do leite (%)<input id="f_prot" type="number" step="0.1" value="3.1"></label></div>
+</div>
+<div class="scroll" style="max-height:none"><table id="menu"><thead><tr><th>Alimento</th><th>Usar</th><th>R$/kg MS</th><th class="pl">Dieta planejada (kg MS)</th></tr></thead><tbody></tbody></table></div>
+<p class="small"><label><input type="checkbox" id="usePlan"> Também conferir uma dieta que eu planejei (mostra a coluna de quilos)</label></p>
+<p style="margin-top:12px"><button class="go" id="calc">Calcular</button></p>
+<div id="nres"></div>
+</section>
+<section>
+<p class="label">Curral capturado</p>
+<h2>Ração ideal das 78 vacas</h2>
+<div class="box" id="cmp"></div>
+<div class="scroll"><table id="rt"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+<p class="small">Leite em kg por dia (dado da simulação, calculado a partir da energia de lactação exigida); alimentos em quilos de matéria seca por dia. Clique numa vaca para ver o detalhe. Os totais do curral somam as 65 vacas com solução.</p>
+</section>
+
+<section id="det">
+<p class="label" id="dl"></p>
+<h2 id="dt"></h2>
+<div id="dbody"></div>
+</section>
+
+
+<p class="small" style="margin-top:36px">O resultado é um ótimo local: cumpre todas as exigências, e testes com vários pontos de partida chegam ao mesmo custo, mas não provei que é o ótimo global. Dados: curral capturado de uma simulação do RuFaS (78 vacas, 7 alimentos). Preços em R$ por kg de matéria seca; só o milho é cotação (CEPEA, 19/11/2026); os demais são estimativas.</p>
+</div>
+<script>
+const D=__DATA__;
+const COL=['#8c2f1b','#c9a227','#5f8a4a','#3f7f8c','#7d5ba6','#b3541e','#7a7466'];
+const SH=['Sangue','Milho','S. milho','S. gram.','S. legum.','Mineral','Blend'];
+const WHY={NASEM_net_energy_constraint:'energia: a vaca recebe exatamente a energia que exige',protein_constraint_lower:'proteína: recebe exatamente a mínima exigida',calcium_constraint:'cálcio: no mínimo exigido',phosphorus_constraint:'fósforo: no mínimo exigido',DMI_constraint_upper:'consumo: a vaca já come o máximo possível',NDF_constraint_lower:'fibra (FDN): no mínimo necessário para o rúmen',NDF_constraint_upper:'fibra (FDN): no máximo permitido',fat_constraint:'gordura: no máximo permitido',forage_NDF_constraint:'fibra de forragem: no mínimo necessário',protein_constraint_upper:'proteína: no máximo permitido',DMI_constraint_lower:'consumo: no mínimo'};
+const $=id=>document.getElementById(id);
+const fmt=(v,n=1)=>v.toLocaleString('pt-BR',{minimumFractionDigits:n,maximumFractionDigits:n});
+const R=v=>'R$ '+fmt(v,2);
+const _l=D.cows.filter(c=>c.ok&&c.lam_e!=null).map(c=>c.lam_e).sort((a,b)=>a-b),MED=_l[Math.floor(_l.length/2)];
+let cur=D.cows.find(c=>c.ok),sk='id',sd=1;
+const tot=c=>c.x.reduce((a,b)=>a+b,0);
+const NUT=[['NASEM_net_energy_constraint','energia','Mcal',1],['protein_constraint_lower','proteína','g',0],['calcium_constraint','cálcio','g',0],['phosphorus_constraint','fósforo','g',0]];
+const falta=g=>NUT.filter(([k])=>g[k]<-0.001);
+const txtFalta=g=>falta(g).map(([k,n,u,d])=>`${n} (${fmt(-g[k],d)} ${u})`).join(', ');
+const dmiTxt=g=>g.DMI_constraint_upper<-0.001?` Além disso, essa ração passa do consumo máximo da vaca em ${fmt(-g.DMI_constraint_upper)} kg de matéria seca.`:'';
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const penKg=D.pen.reduce((a,b)=>a+b,0);
+const penTxt=D.feeds.map((f,i)=>D.pen[i]>0.005?`${f.nome.toLowerCase()} ${fmt(D.pen[i])} kg`:'').filter(Boolean).join(', ');
+const val=(c,k)=>k=='id'?c.id:k=='rf'?falta(c.g_pen).length:k=='milk'?c.leite:k=='cost'?(c.ok?c.cost:-1):k=='tot'?(c.ok?tot(c):-1):(c.ok?c.x[+k.slice(1)]:-1);
+function table(){
+ const cols=[['id','Vaca'],['milk','Leite'],...SH.map((n,i)=>['f'+i,n]),['tot','Total'],['cost','R$/dia'],['rf','RuFaS']];
+ $('rt').tHead.innerHTML='<tr>'+cols.map(([k,n])=>`<th data-k="${k}">${n}${k==sk?(sd>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
+ const rows=[...D.cows].sort((a,b)=>(val(a,sk)-val(b,sk))*sd);
+ $('rt').tBodies[0].innerHTML=rows.map(c=>`<tr data-id="${c.id}" class="${c.ok?'':'no'}${c.id==cur.id?' sel':''}"><td>${c.id}</td><td>${fmt(c.leite)}</td>`+(c.ok?c.x.map(v=>`<td>${v>0.005?fmt(v):'–'}</td>`).join('')+`<td>${fmt(tot(c))}</td><td>${fmt(c.cost,2)}</td>`:`<td colspan="9" style="text-align:center">sem solução com este cardápio</td>`)+`<td class="${falta(c.g_pen).length?'bad':'ok'}">${falta(c.g_pen).length?'falta':'ok'}</td></tr>`).join('');
+ const ok=D.cows.filter(c=>c.ok),s=D.feeds.map((f,i)=>ok.reduce((a,c)=>a+c.x[i],0));
+ $('rt').tFoot.innerHTML=`<tr><td>Curral</td><td>${fmt(D.cows.reduce((a,c)=>a+c.leite,0)/D.cows.length)}</td>${s.map(v=>`<td>${fmt(v,0)}</td>`).join('')}<td>${fmt(s.reduce((a,b)=>a+b,0),0)}</td><td>${fmt(ok.reduce((a,c)=>a+c.cost,0),2)}</td><td>${D.cows.filter(c=>falta(c.g_pen).length).length} faltam</td></tr>`;
+ $('rt').tHead.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sk==k)sd=-sd;else{sk=k;sd=1}table()});
+ $('rt').tBodies[0].querySelectorAll('tr').forEach(tr=>tr.onclick=()=>{cur=D.cows.find(c=>c.id==tr.dataset.id);table();detail();$('det').scrollIntoView({behavior:'smooth'})});
+}
+function detail(){
+ const c=cur;
+ $('dl').textContent='Vaca selecionada';
+ $('dt').textContent=`Vaca ${c.id}: ${c.dim} dias em lactação, ${c.parity}ª paridade, ${fmt(c.bw,0)} kg, ${fmt(c.leite)} kg de leite por dia`;
+ if(!c.ok){$('dbody').innerHTML='<p>Esta vaca tem exigência extrema: nenhuma combinação dos 7 alimentos cumpre todas as restrições ao mesmo tempo. No sistema ela mantém a ração do curral e é registrado um aviso.</p>'+(falta(c.g_pen).length?`<p>Com essa ração do curral, ela fica com <b class="bad">falta de ${txtFalta(c.g_pen)}</b>.</p>`:'');return}
+ const t=tot(c),fl=falta(c.g_pen);
+ let h=`<p>Custo: <span class="big">${R(c.cost)}</span> por dia, com ${fmt(t)} kg de matéria seca.</p><div class="stack">`+c.x.map((v,i)=>v>0.005?`<div style="width:${v/t*100}%;background:${COL[i]}"></div>`:'').join('')+'</div><div class="leg">'+c.x.map((v,i)=>v>0.005?`<span><i style="background:${COL[i]}"></i>${D.feeds[i].nome} <b>${fmt(v)} kg</b></span>`:'').join('')+'</div>';
+ const act=c.active.filter(k=>WHY[k]);
+ h+=`<div class="box"><b>O que segura o custo</b><ul>`+act.map(k=>`<li>${WHY[k]}</li>`).join('')+`</ul><span class="small">Essas são as restrições “no limite”: afrouxar qualquer uma delas baixaria o custo. As outras têm folga.</span></div>`;
+ if(c.lam_e!=null&&c.active.includes('NASEM_net_energy_constraint'))h+=`<p>Se esta vaca precisasse de <b>1 Mcal a mais</b> de energia, o custo subiria cerca de <b>${R(c.lam_e)}</b> por dia (o preço-sombra da energia; a mediana do curral é ${R(MED)}).</p>`;
+ h+=`<div class="box"><b>Com a ração única do RuFaS</b><p style="margin:6px 0">${fl.length?`Esta vaca ficaria com <b class="bad">falta de ${txtFalta(c.g_pen)}</b>.`:'<span class="ok">Energia, proteína, cálcio e fósforo são atendidos.</span>'}${dmiTxt(c.g_pen)} A ração única custa ${R(D.pen_cost)} por dia (${R(D.pen_cost/c.leite)} por kg de leite); a do solver, ${R(c.cost)} (${R(c.cost/c.leite)} por kg de leite).</p></div>`;
+ $('dbody').innerHTML=h;
+}
+table();detail();
+(()=>{const n=D.cows.length,ok=D.cows.filter(c=>c.ok),dr=D.cows.filter(c=>falta(c.g_pen).length).length,ds=D.cows.filter(c=>!c.ok&&falta(c.g_pen).length).length,cs=ok.reduce((a,c)=>a+c.cost,0)/ok.length;
+ $('cmp').innerHTML=`<b>RuFaS contra solver</b><p style="margin:6px 0">O RuFaS dá a <b>mesma ração às ${n} vacas</b> (${penTxt}; ${fmt(penKg)} kg, ${R(D.pen_cost)} por dia). Assim, <b>${dr} vacas ficam com falta</b> de energia, proteína ou fósforo. O solver calcula uma ração por vaca e cobre todas as ${ok.length} que têm solução; sobram ${ds} em falta, as ${n-ok.length} sem solução, que mantêm a ração do curral.</p><p class="small" style="margin:0">Custo médio do solver: ${R(cs)} por vaca por dia, contra ${R(D.pen_cost)} da ração única. O leite de cada vaca (média de ${fmt(D.cows.reduce((a,c)=>a+c.leite,0)/n)} kg por dia) vem da simulação e define a exigência; a ração não altera o leite. A coluna RuFaS da tabela mostra, vaca a vaca, se a ração única cobre a exigência.</p>`})();
+
+const LAB={NASEM_net_energy_constraint:['Energia','Mcal',2],protein_constraint_lower:['Proteína metabolizável','g',0],calcium_constraint:['Cálcio','g',1],phosphorus_constraint:['Fósforo','g',1],DMI_constraint_upper:['Consumo (folga até o máximo)','kg',1]};
+let MENU=[];
+fetch('/api/menu').then(r=>r.json()).then(m=>{MENU=m;
+ document.querySelector('#menu tbody').innerHTML=m.map(f=>`<tr><td>${f.nome}</td><td style="text-align:center"><input type="checkbox" data-u="${f.id}" checked></td><td><input type="number" step="0.05" data-p="${f.id}" value="${f.preco}"></td><td class="pl"><input type="number" step="0.5" data-d="${f.id}" placeholder="0"></td></tr>`).join('')}).catch(()=>{
+ $('nova').querySelector('.form').style.display='none';$('menu').style.display='none';$('calc').style.display='none';
+ $('nres').innerHTML='<div class="box">Esta parte precisa do servidor local, porque o cálculo roda no Python. No terminal, na pasta do projeto: <b>PYTHONPATH=. python frontend/server.py</b> e abra <b>http://127.0.0.1:5000</b>.</div>'});
+$('usePlan').onchange=()=>$('menu').classList.toggle('showpl',$('usePlan').checked);
+$('calc').onclick=async()=>{
+ const body={peso:+$('f_peso').value,dim:+$('f_dim').value,paridade:+$('f_par').value,leite:+$('f_leite').value,gordura:+$('f_gord').value,proteina:+$('f_prot').value,precos:{},usar:[],dieta:{}};
+ let plan=false;
+ document.querySelectorAll('#menu [data-u]').forEach(e=>{if(e.checked)body.usar.push(+e.dataset.u)});
+ document.querySelectorAll('#menu [data-p]').forEach(e=>body.precos[e.dataset.p]=+e.value);
+ if($('usePlan').checked)document.querySelectorAll('#menu [data-d]').forEach(e=>{if(e.value!==''&&+e.value>0){body.dieta[e.dataset.d]=+e.value;plan=true}});
+ if(!plan)delete body.dieta;
+ $('calc').disabled=true;$('nres').innerHTML='<p>Calculando…</p>';
+ try{
+  const r=await fetch('/api/cow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(!r.ok){$('nres').innerHTML=`<div class="box">${d.erro}</div>`;return}
+  let h=`<h3 style="margin-top:18px">O que esta vaca exige por dia</h3><p>Energia líquida <b>${fmt(d.req.energia_total,1)} Mcal</b> (${fmt(d.req.energia,1)} só para o leite), proteína metabolizável <b>${fmt(d.req.pm,0)} g</b>, cálcio <b>${fmt(d.req.ca,0)} g</b>, fósforo <b>${fmt(d.req.p,0)} g</b>.</p>`;
+  if(d.ok){const t=d.x.reduce((a,b)=>a+b,0);
+   h+=`<h3>Ração ideal (solver)</h3><p>Custo <span class="big">${R(d.custo)}</span> por dia, com ${fmt(t)} kg de matéria seca.</p><div class="stack">`+d.x.map((v,i)=>v>0.005?`<div style="width:${v/t*100}%;background:${COL[i%7]}"></div>`:'').join('')+'</div><div class="leg">'+d.x.map((v,i)=>v>0.005?`<span><i style="background:${COL[i%7]}"></i>${d.feeds[i].nome} <b>${fmt(v)} kg</b></span>`:'').join('')+'</div>';
+   const act=d.ativas.filter(k=>WHY[k]);
+   h+=`<div class="box"><b>O que segura o custo</b><ul>`+act.map(k=>`<li>${WHY[k]}</li>`).join('')+'</ul></div>'}
+  else h+=`<div class="box"><b>Sem solução.</b> Nenhuma combinação dos alimentos escolhidos cumpre todas as exigências desta vaca. Inclua mais alimentos no cardápio.</div>`;
+  if(d.rufas){const f=d.rufas,fl=falta(f.folgas);
+   h+=`<h3>Ração única do RuFaS para esta vaca: ${fl.length?'<span class="bad">não atende</span>':f.folgas.DMI_constraint_upper<-0.001?'<span class="bad">passa do consumo máximo</span>':'<span class="ok">atende</span>'}</h3><p>${f.nomes.map((n,i)=>f.kg[i]>0.005?`${n.toLowerCase()} ${fmt(f.kg[i])} kg`:'').filter(Boolean).join(', ')} (${fmt(f.total)} kg, ${R(f.custo)} por dia).${fl.length?` Faltam ${txtFalta(f.folgas)}.`:''}${dmiTxt(f.folgas)}${d.ok?` A do solver custa ${R(d.custo)} e cobre tudo.`:''}</p>`}
+  if(d.dieta){const g=d.dieta.folgas;
+   h+=`<h3>Dieta planejada: ${d.dieta.atende?'<span class="ok">atende</span>':'<span class="bad">não atende</span>'}</h3><p>${fmt(d.dieta.total)} kg de matéria seca por dia, custo <b>${R(d.dieta.custo)}</b>${d.ok?` (a ideal custa ${R(d.custo)})`:''}.</p><div class="scroll" style="max-height:none"><table><thead><tr><th>Exigência</th><th>Sobra ou falta</th><th></th></tr></thead><tbody>`+Object.entries(LAB).map(([k,[n,u,dg]])=>{const v=g[k];return `<tr><td>${n}</td><td>${v>0?'+':''}${fmt(v,dg)} ${u}</td><td class="${v<-0.05?'bad':'ok'}">${v<-0.05?'falta':'ok'}</td></tr>`}).join('')+`</tbody></table></div>`;
+   const lim=['NDF_constraint_lower','NDF_constraint_upper','fat_constraint','forage_NDF_constraint'].filter(k=>g[k]<-0.05);
+   if(lim.length)h+=`<p class="small">Também fora dos limites de fibra ou gordura da ração.</p>`}
+  $('nres').innerHTML=h;
+ }catch(e){$('nres').innerHTML='<div class="box">Não consegui falar com o servidor local. Rode <b>PYTHONPATH=. python frontend/server.py</b>.</div>'}
+ finally{$('calc').disabled=false}
+};
+</script>
