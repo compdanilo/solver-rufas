@@ -56,7 +56,13 @@ ul{margin:6px 0;padding-left:22px}li{margin:3px 0}
 <div class="wrap">
 <div class="sign"><h1>A ração ideal de cada vaca</h1></div>
 <p class="sub">Para cada vaca, o solver calcula quantos quilos de cada alimento ela deve comer por dia, na ração de melhor custo-benefício, a mais barata que cumpre as exigências do NASEM 2021.</p>
-<p class="nav"><a href="/curral">Ver o curral comparativo</a></p>
+
+<section id="curralsec">
+<p class="label">Curral comparativo</p>
+<h2>As mesmas vacas, duas rações</h2>
+<iframe id="curralf" src="curral.html" title="Curral comparativo" loading="lazy" style="width:100%;height:1500px;border:3px solid var(--edge);border-radius:12px;background:#2f5636"></iframe>
+<p class="small"><a href="/curral" style="color:var(--accent)">Abrir em tela cheia</a></p>
+</section>
 
 <section id="nova">
 <p class="label">Calcular uma vaca</p>
@@ -173,4 +179,6 @@ $('calc').onclick=async()=>{
  }catch(e){$('nres').innerHTML='<div class="box">Não consegui falar com o servidor local. Rode <b>PYTHONPATH=. python frontend/server.py</b>.</div>'}
  finally{$('calc').disabled=false}
 };
+
+(()=>{const f=document.getElementById('curralf');if(!f)return;const fit=()=>{try{const h=f.contentDocument.documentElement.scrollHeight;if(h>200)f.style.height=(h+6)+'px'}catch(e){}};f.addEventListener('load',()=>{fit();setTimeout(fit,800);try{new ResizeObserver(fit).observe(f.contentDocument.body)}catch(e){}})})();
 </script>

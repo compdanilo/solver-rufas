@@ -63,6 +63,7 @@ def index():
     return send_file(HERE / "index.html")
 
 
+@app.route("/curral.html")
 @app.route("/curral")
 def curral():
     return send_file(HERE / "curral.html")
