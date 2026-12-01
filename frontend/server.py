@@ -12,6 +12,7 @@ import numpy as np
 from flask import Flask, jsonify, request, send_file
 
 from experiments.common import COMBO, LPWarmStartRationOptimizer, load, solve
+from RUFAS.biophysical.animal.animal_module_constants import AnimalModuleConstants
 from RUFAS.biophysical.animal.data_types.animal_types import AnimalType
 from RUFAS.biophysical.animal.nutrients.nasem_requirements_calculator import NASEMRequirementsCalculator
 
@@ -46,6 +47,27 @@ def requirements(p):
         milk_fat=p.get("gordura", 3.7), milk_true_protein=p.get("proteina", 3.1), milk_lactose=p.get("lactose", 4.85),
         milk_production=p["leite"], housing="Barn", distance=0.0, lactating=True, ndf_percentage=35.0,
         process_based_phosphorus_requirement=float(ref.process_based_phosphorus))
+
+
+def limites(req, g, total):
+    """Mínimo, máximo e valor entregue de cada exigência na ração do solver (a folga mede a distância ao limite)."""
+    C = AnimalModuleConstants
+    pm = req["pm"]
+    linhas = [
+        ("Energia líquida", "Mcal/dia", req["energia_total"], None, req["energia_total"] + g["NASEM_net_energy_constraint"], 2),
+        ("Proteína metabolizável", "g/dia", pm, pm * C.PROTEIN_UPPER_LIMIT_FACTOR, pm + g["protein_constraint_lower"], 0),
+        ("Cálcio", "g/dia", req["ca"], None, req["ca"] + g["calcium_constraint"], 1),
+        ("Fósforo", "g/dia", req["p"], None, req["p"] + g["phosphorus_constraint"], 1),
+        ("FDN total", "% da MS", C.MINIMUM_RATION_NDF, C.MAXIMUM_RATION_NDF, C.MINIMUM_RATION_NDF + g["NDF_constraint_lower"], 1),
+        ("FDN de forragem", "% da MS", C.MINIMUM_RATION_FORAGE_NDF, None, C.MINIMUM_RATION_FORAGE_NDF + g["forage_NDF_constraint"], 1),
+        ("Gordura", "% da MS", None, C.MAXIMUM_RATION_FAT, C.MAXIMUM_RATION_FAT - g["fat_constraint"], 1),
+        ("Consumo de matéria seca", "kg/dia", total - g["DMI_constraint_lower"], total + g["DMI_constraint_upper"], total, 2),
+    ]
+    out = []
+    for nome, un, mn, mx, val, dg in linhas:
+        no_limite = (mn is not None and val - mn < max(1e-3 * abs(mn), 1e-3)) or (mx is not None and mx - val < max(1e-3 * abs(mx), 1e-3))
+        out.append({"nome": nome, "un": un, "min": mn, "max": mx, "val": float(val), "dg": dg, "limite": bool(no_limite)})
+    return out
 
 
 def g_at(cow, x, req):
@@ -105,6 +127,8 @@ def cow():
     if out["ok"]:
         out.update(x=[float(v) for v in r["x"]], custo=float(r["cost"]), ativas=r["active"],
                    folgas={k: float(v) for k, v in r["g"].items()})
+    if out["ok"]:
+        out["limites"] = limites(out["req"], out["folgas"], sum(out["x"]))
     full = [replace(f, purchase_cost=prices.get(f.rufas_id, f.purchase_cost), on_farm_cost=prices.get(f.rufas_id, f.on_farm_cost))
             for f in D["feeds"]]
     gr = g_at({**c, "feeds": full}, XPEN, req)

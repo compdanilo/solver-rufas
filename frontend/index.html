@@ -113,6 +113,7 @@ const NUT=[['NASEM_net_energy_constraint','energia','Mcal',1],['protein_constrai
 const falta=g=>NUT.filter(([k])=>g[k]<-0.001);
 const txtFalta=g=>falta(g).map(([k,n,u,d])=>`${n} (${fmt(-g[k],d)} ${u})`).join(', ');
 const dmiTxt=g=>g.DMI_constraint_upper<-0.001?` Além disso, essa ração passa do consumo máximo da vaca em ${fmt(-g.DMI_constraint_upper)} kg de matéria seca.`:'';
+const limTab=L=>{const f=(v,g)=>v==null?'–':fmt(v,g);return `<h3>Mínimos e máximos</h3><div class="scroll" style="max-height:none"><table><thead><tr><th>Exigência</th><th>Mínimo</th><th>Máximo</th><th>Ração do solver</th><th></th></tr></thead><tbody>`+L.map(l=>`<tr><td>${l.nome} <span class="small">(${l.un})</span></td><td>${f(l.min,l.dg)}</td><td>${f(l.max,l.dg)}</td><td><b>${fmt(l.val,l.dg)}</b></td><td style="color:${l.limite?'#9a6200':'#2e8b3d'}">${l.limite?'no limite':'folga'}</td></tr>`).join('')+`</tbody></table></div><p class="small">“No limite” quer dizer que a ração encosta nesse mínimo ou máximo: é o que segura o custo.</p>`};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const penKg=D.pen.reduce((a,b)=>a+b,0);
 const penTxt=D.feeds.map((f,i)=>D.pen[i]>0.005?`${f.nome.toLowerCase()} ${fmt(D.pen[i])} kg`:'').filter(Boolean).join(', ');
@@ -167,7 +168,7 @@ $('calc').onclick=async()=>{
   if(d.ok){const t=d.x.reduce((a,b)=>a+b,0);
    h+=`<h3>Ração ideal (solver)</h3><p>Custo <span class="big">${R(d.custo)}</span> por dia, com ${fmt(t)} kg de matéria seca.</p><div class="stack">`+d.x.map((v,i)=>v>0.005?`<div style="width:${v/t*100}%;background:${COL[i%7]}"></div>`:'').join('')+'</div><div class="leg">'+d.x.map((v,i)=>v>0.005?`<span><i style="background:${COL[i%7]}"></i>${d.feeds[i].nome} <b>${fmt(v)} kg</b></span>`:'').join('')+'</div>';
    const act=d.ativas.filter(k=>WHY[k]);
-   h+=`<div class="box"><b>O que segura o custo</b><ul>`+act.map(k=>`<li>${WHY[k]}</li>`).join('')+'</ul></div>'}
+   h+=`<div class="box"><b>O que segura o custo</b><ul>`+act.map(k=>`<li>${WHY[k]}</li>`).join('')+'</ul></div>';if(d.limites)h+=limTab(d.limites)}
   else h+=`<div class="box"><b>Sem solução.</b> Nenhuma combinação dos alimentos escolhidos cumpre todas as exigências desta vaca. Inclua mais alimentos no cardápio.</div>`;
   if(d.rufas){const f=d.rufas,fl=falta(f.folgas);
    h+=`<h3>Ração única do RuFaS para esta vaca: ${fl.length?'<span class="bad">não atende</span>':f.folgas.DMI_constraint_upper<-0.001?'<span class="bad">passa do consumo máximo</span>':'<span class="ok">atende</span>'}</h3><p>${f.nomes.map((n,i)=>f.kg[i]>0.005?`${n.toLowerCase()} ${fmt(f.kg[i])} kg`:'').filter(Boolean).join(', ')} (${fmt(f.total)} kg, ${R(f.custo)} por dia).${fl.length?` Faltam ${txtFalta(f.folgas)}.`:''}${dmiTxt(f.folgas)}${d.ok?` A do solver custa ${R(d.custo)} e cobre tudo.`:''}</p>`}
