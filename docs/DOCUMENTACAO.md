@@ -80,29 +80,77 @@ O solver gasta mais nas 65 atendidas porque deixa de subalimentar vacas exigente
 
 As 13 vacas sem solução têm exigência extrema. Acrescentando farelo de soja, farelo de canola e casca de soja ao cardápio, 11 dessas 13 passam a ter solução (76 de 78 no total). O limite é o cardápio, não o método.
 
-## 7. Integração ao RuFaS
+## 7. Comparação no mesmo ambiente do RuFaS
 
-- `LPWarmStartRationOptimizer` é subclasse de `RationOptimizer`.
-- Cada curral tem a opção `individual_feeding_mode`: `none` (padrão, comportamento original), `individual` (uma ração por vaca) e `base_concentrate` (base comum mais concentrado individual).
-- `IndividualFeedingPen` estende `Pen`. A ração do curral passa a ser a média das rações individuais, para manter coerente a demanda de alimento.
+A comparação anterior (curral capturado, dia 30) é um retrato de um dia. Para comparar durante um período e no mesmo ambiente, o RuFaS original roda por 365 dias (mesmo rebanho, semente, clima e preços em reais) e, a cada formulação do curral de lactação (a cada 30 dias), o solver calcula a ração das **mesmas vacas, no mesmo dia e no mesmo estado**, sem devolver nada à simulação. Os dois são avaliados pela mesma função de exigências do RuFaS. Código: `experiments/sim_shadow.py` e `experiments/e12_sombra.py`.
 
-O front end (`frontend/`) é uma demonstração à parte: importa os módulos do RuFaS, mas não lê uma simulação em andamento e não grava nada de volta. Contém a tabela do curral, a calculadora de vaca nova e o curral comparativo animado.
+Duas simulações separadas (uma por modo) não servem como comparação principal, porque a alimentação altera o rebanho e as populações divergem (só 86% das vacas-dia em comum). Elas estão em `experiments/e11_simulacao.py` e, restritas às vacas comuns, dão o mesmo resultado.
 
-## 8. Como reproduzir
+| 5 sementes, 365 dias | RuFaS original | Solver (uma por vaca) |
+| --- | --- | --- |
+| Vacas em déficit | 43,8% ± 1,4 | **18,8% ± 1,8** |
+| Déficit de energia / proteína / fósforo | 39,1% / 29,3% / 12,4% | 12,3% / 18,9% / 1,9% |
+| Custo médio por vaca/dia | R$ 14,13 | R$ 15,72 |
+| Custo nas vacas que a ração única já atende | R$ 14,16 | R$ 13,74 |
+| Vacas em que a ração individual é mais barata | | 60% |
+| Vacas sem solução (mantêm a ração do curral) | | 13,5% |
+
+O déficit do RuFaS original fica entre 39% e 51% o ano todo, e o do solver entre 10% e 28%. O déficit do solver cresce ao longo do ano porque aumenta a fração de vacas sem solução com 7 alimentos (de 1% no dia 1 para cerca de 22% no dia 361); o gargalo é o cardápio, e não o método.
+
+Para separar o efeito de *otimizar* do de *individualizar*, uma ração única otimizada pelo mesmo solver (exigência média do curral) deixa 31 das 78 vacas do curral capturado em déficit, contra 38 do RuFaS e 10 do solver individual: o ganho vem de individualizar.
+
+## 8. Sensibilidade
+
+**No ambiente simulado (365 dias).** Um dado por vez: preço de cinco alimentos (−20% e +20%) e intervalo de formulação (15 e 60 dias). O solver reduz o déficit em todos os 13 cenários (de 42–46% para 18–25%). O custo acompanha o preço do alimento que domina a ração (silagem de gramínea: −20% leva o custo do solver de R$ 15,72 para R$ 13,52; +20% leva a R$ 17,11). Preços do milho e do farelo de sangue quase não mexem no custo. Reformular a cada 15 ou 60 dias não muda o resultado de forma relevante. A tabela completa está em `docs/DADOS.md` e no front end.
+
+**No curral capturado (78 vacas, solver).** Custo médio base R$ 16,38 nas 65 vacas com solução.
+
+| Dado alterado | Vacas com solução | Variação do custo médio |
+| --- | --- | --- |
+| Preço da silagem de gramínea −20% / +20% | 65 / 65 | −13,8% / +8,4% |
+| Preço da silagem de leguminosa −20% / +20% | 65 / 65 | −6,9% / 0,0% |
+| Preço da silagem de milho −20% / +20% | 65 / 65 | −4,7% / +1,5% |
+| Preço do milho grão −20% / +20% | 65 / 65 | −2,9% / +1,7% |
+| Preço do farelo de sangue −20% / +20% | 65 / 65 | −1,2% / +0,9% |
+| Exigência de energia −10% / +10% | 75 / 55 | −20,3% / +42,3% |
+| Exigência de proteína −10% / +10% | 65 / 65 | −0,9% / +1,0% |
+
+A dieta só muda quando o preço cruza o de um substituto: com +20% na gramínea (R$ 0,54, acima dos R$ 0,50 da leguminosa), o solver troca cerca de 24 kg de gramínea por leguminosa. A exigência de energia é o dado mais sensível, porque é restrição ativa em todas as vacas e é quadrática (custo marginal crescente), o que combina com o preço-sombra mediano de R$ 0,25 por Mcal. Os preços que mais merecem cotação real são os da silagem de gramínea, da silagem de milho e do milho grão.
+
+## 9. Integração ao RuFaS
+
+Resumo: o solver entra por uma opção de entrada por curral, `individual_feeding_mode` (`none` por padrão, `individual`, `base_concentrate`). `LPWarmStartRationOptimizer` é subclasse de `RationOptimizer` e `IndividualFeedingPen` estende `Pen`; só `herd_manager.py` e o esquema de entrada foram alterados. Vaca sem solução mantém a ração do curral. O passo a passo (como ligar, rodar, conferir e levar para outro clone) está em [INTEGRACAO.md](INTEGRACAO.md).
+
+O front end (`frontend/`) usa o mesmo código: tabela do curral, calculadora de vaca nova, curral comparativo animado e a seção de simulação, que roda o RuFaS por 30 a 365 dias e mostra o déficit do original e do solver nas mesmas vacas. Os dados gerados estão descritos em [DADOS.md](DADOS.md).
+
+## 10. Como reproduzir
+
+Na raiz deste repositório (o RuFaS completo com o solver), com Python 3.12 ou 3.13:
 
 ```bash
-# 1. clonar o RuFaS (branch dev) e copiar RUFAS/ e tests/ deste repositório por cima
-# 2. experimentos
-python experiments/capture_herd.py      # captura o curral
-python experiments/run_experiments.py   # validação
-python experiments/e7_convexity.py      # teste de convexidade
-python experiments/e8_global_search.py  # busca global
-python experiments/e9_compare.py        # comparação com o RuFaS
-# 3. front end
-python frontend/server.py
+python -m venv .venv && source .venv/bin/activate
+pip install -e . flask
+export PYTHONPATH=.
+
+# testes
+python -m pytest tests/test_biophysical/test_animal/test_ration tests/test_biophysical/test_animal/test_individual_feeding_pen.py -q
+
+# experimentos no curral capturado
+python experiments/run_experiments.py      # e1 a e6
+python experiments/e7_convexity.py         # convexidade
+python experiments/e8_global_search.py     # busca global
+python -m experiments.e9_compare           # comparação com o RuFaS
+python -m experiments.e10_justo_sensib comp && python -m experiments.e10_justo_sensib sens
+
+# simulações de 365 dias no mesmo ambiente (cada cenário leva alguns minutos)
+python -m experiments.e12_sombra 365 0 & python -m experiments.e12_sombra 365 1
+python -m experiments.sim_summary frontend/sim.json && python frontend/build_index.py
+
+# front end
+python frontend/server.py                  # http://127.0.0.1:5000
 ```
 
-## 9. Referências
+## 11. Referências
 
 - NASEM (2021). *Nutrient Requirements of Dairy Cattle*, 8ª ed. National Academies Press.
 - RuFaS, Ruminant Farm Systems: https://github.com/RuminantFarmSystems/RuFaS

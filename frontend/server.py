@@ -5,12 +5,17 @@ Rodar, na raiz do repositório (com o ambiente virtual ativo):
     PYTHONPATH=. python frontend/server.py        # abre em http://127.0.0.1:5000
 """
 import json
+import math
+import threading
+import time
+import uuid
 from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 from flask import Flask, jsonify, request, send_file
 
+from experiments import sim_inputs, sim_summary
 from experiments.common import COMBO, LPWarmStartRationOptimizer, load, solve
 from RUFAS.biophysical.animal.animal_module_constants import AnimalModuleConstants
 from RUFAS.biophysical.animal.data_types.animal_types import AnimalType
@@ -146,5 +151,52 @@ def cow():
     return jsonify(out)
 
 
+# ---- simulação no RuFaS: o RuFaS original roda e, a cada formulação, o solver calcula a ração das mesmas vacas
+JOBS = {}
+PRECO_IDS = {"gramínea": 104, "milho": 44, "sangue": 23, "leguminosa": 110, "silmilho": 50}
+
+
+@app.get("/api/sim/cenarios")
+def sim_cenarios():
+    return jsonify(sim_summary.todos())
+
+
+@app.post("/api/sim/run")
+def sim_run():
+    p = request.get_json(force=True)
+    try:
+        dias, semente, intervalo = int(p.get("dias", 95)), int(p.get("semente", 42)), int(p.get("intervalo", 30))
+        mult = {PRECO_IDS[k]: float(v) for k, v in (p.get("precos") or {}).items() if k in PRECO_IDS}
+    except (TypeError, ValueError):
+        return jsonify(erro="Parâmetros inválidos."), 400
+    if not (30 <= dias <= 365 and 0 <= semente <= 9999 and intervalo in (15, 30, 60) and all(0.5 <= v <= 2.0 for v in mult.values())):
+        return jsonify(erro="Use 30 a 365 dias, semente de 0 a 9999, intervalo de 15, 30 ou 60 dias e preços entre 50% e 200%."), 400
+    if any(j["proc"].poll() is None for j in JOBS.values()):
+        return jsonify(erro="Já existe uma simulação em andamento. Aguarde terminar."), 409
+    jid = uuid.uuid4().hex[:8]
+    rec = Path("/tmp/solver_out") / f"web_{jid}.jsonl"
+    rec.parent.mkdir(parents=True, exist_ok=True)
+    err = open(rec.with_suffix(".err"), "w")
+    proc = sim_inputs.start(f"web_{jid}", rec, True, stderr=err, dias=dias, semente=semente, mult=mult, intervalo=intervalo)
+    JOBS[jid] = {"proc": proc, "rec": rec, "forms": math.ceil(dias / intervalo), "t0": time.time(), "dias": dias}
+    return jsonify(id=jid, formulacoes=JOBS[jid]["forms"])
+
+
+@app.get("/api/sim/status/<jid>")
+def sim_status(jid):
+    j = JOBS.get(jid)
+    if not j:
+        return jsonify(erro="Simulação não encontrada."), 404
+    rc = j["proc"].poll()
+    res = sim_summary.summarize(str(j["rec"]))
+    out = {"estado": "rodando" if rc is None else ("pronta" if rc == 0 or res else "erro"), "formulacoes": j["forms"],
+           "feitas": len(res["serie"]) if res else 0, "segundos": round(time.time() - j["t0"]), "resultado": res}
+    if out["estado"] == "erro":
+        out["erro"] = "A simulação terminou com erro antes de registrar resultados."
+    elif rc is not None and res and len(res["serie"]) < j["forms"]:
+        out["aviso"] = "O RuFaS encerrou antes do fim do período (erro do próprio simulador); o resultado cobre só as formulações feitas."
+    return jsonify(out)
+
+
 if __name__ == "__main__":
-    app.run(debug=False)
+    app.run(debug=False, threaded=True)

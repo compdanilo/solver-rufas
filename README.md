@@ -19,17 +19,19 @@ PYTHONPATH=. python frontend/server.py
 
 No Windows (PowerShell), use `$env:PYTHONPATH="."; python frontend/server.py`.
 
-Abra http://127.0.0.1:5000. A tabela das 78 vacas e a calculadora de vaca nova ficam em `/`, e o curral comparativo em `/curral`. A calculadora usa o solver real; sem o servidor, só a tabela abre.
+Abra http://127.0.0.1:5000. Em `/` ficam o curral comparativo, a calculadora de vaca nova, a simulação no RuFaS (botão para rodar de 30 a 365 dias) e a tabela das 78 vacas; o curral comparativo também abre em `/curral`. A calculadora e a simulação usam o solver real; sem o servidor, só os resultados já calculados abrem.
 
-Para refazer os experimentos de validação: `PYTHONPATH=. python experiments/run_experiments.py` (e `e7_convexity.py`, `e8_global_search.py`, `e9_compare.py`).
+Para ligar o solver em uma simulação, acrescente `"individual_feeding_mode": "individual"` ao curral de lactação (padrão `none` mantém o RuFaS original). Passo a passo em `docs/INTEGRACAO.md`; para refazer os experimentos, veja `docs/DOCUMENTACAO.md`.
 
 ## O que é novo em relação ao RuFaS original
 - `RUFAS/biophysical/animal/ration/`: `LPWarmStartRationOptimizer` (subclasse de `RationOptimizer`) e o planejamento de ração individual. Cada curral tem `individual_feeding_mode`: `none` (padrão), `individual` ou `base_concentrate`.
 - `RUFAS/biophysical/animal/individual_feeding_pen.py`: `IndividualFeedingPen`, que estende `Pen`.
 - `tests/`: testes das classes novas.
 - `experiments/`: captura do curral (dia 30, 78 vacas) e experimentos de validação.
-- `frontend/`: tabela, calculadora de vaca nova e curral animado.
-- `docs/DOCUMENTACAO.md`: modelo, método, validação e integração.
+- `frontend/`: curral animado, calculadora de vaca nova, simulação no RuFaS e tabela do curral.
+- `docs/DOCUMENTACAO.md`: modelo, método, validação, comparação no mesmo ambiente e sensibilidade.
+- `docs/INTEGRACAO.md`: como ligar o solver no RuFaS, o que mudou no código e como levar para outro clone.
+- `docs/DADOS.md`: dados gerados e como foram produzidos.
 
 O README do RuFaS original está em `README_RuFaS.md`. O código do RuFaS segue a licença original (`COPYING.txt`, `COPYING.LESSER.txt`).
 

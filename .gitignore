@@ -70,3 +70,4 @@ DataCollectionApp/schema/*
 !DataCollectionApp/schema/.keep
 
 docs/_build/
+input/solver_runs/
