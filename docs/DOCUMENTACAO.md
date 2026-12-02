@@ -34,7 +34,11 @@ $$g_i(x)\ge 0,\quad i=1,\dots,m \qquad l_j\le x_j\le u_j$$
 | Consumo de matéria seca entre o mínimo e o máximo | linear |
 | Limites de inclusão de cada alimento | linear |
 
-As restrições em porcentagem são lineares porque a soma das quantidades é positiva. Por exemplo, $\sum_j n_j x_j/\sum_j x_j \ge 25$ equivale a $\sum_j (n_j-25)x_j \ge 0$.
+As restrições em porcentagem são lineares porque a soma das quantidades é positiva. Por exemplo, para o FDN, em que $n_j$ é o teor de FDN (%) do alimento $j$:
+
+$$\frac{n_1 x_1 + n_2 x_2 + \dots + n_7 x_7}{x_1 + x_2 + \dots + x_7} \ge 25 \quad\Longleftrightarrow\quad (n_1-25)x_1 + (n_2-25)x_2 + \dots + (n_7-25)x_7 \ge 0$$
+
+Basta multiplicar os dois lados por $x_1+\dots+x_7>0$ e passar o 25 para o lado esquerdo.
 
 **Por que a energia não é linear.** A digestibilidade do FDN depende do amido total e do consumo da ração inteira:
 
