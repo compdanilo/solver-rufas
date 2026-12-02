@@ -13,9 +13,9 @@ Dados o estado de uma vaca (peso, dias em lactação, paridade, produção e com
 
 **Objetivo (custo, linear).** Minimiza-se o gasto entre as rações que entregam o benefício exigido.
 
-$$\min_x C(x)=\sum_{j=1}^{n} p_j x_j$$
+$$\min_x C = p_1 x_1 + p_2 x_2 + \dots + p_7 x_7$$
 
-com $j=1,\dots,n$ indicando cada alimento do cardápio ($n=7$ no cardápio base) e $p_j$ em R\$ por kg de matéria seca.
+em que $p_1,\dots,p_7$ são os preços dos 7 alimentos do cardápio base (R\$ por kg de matéria seca) e $x_1,\dots,x_7$ as quantidades de cada um. O custo é a soma de preço vezes quilos de cada alimento.
 
 **Restrições.**
 
