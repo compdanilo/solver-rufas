@@ -4,6 +4,8 @@ Trabalho de Pesquisa Operacional. Danilo Martins Compasso e Keity Moraes, Sistem
 
 Dada uma vaca (peso, dias em lactação, paridade, leite) e um cardápio com preços, o solver calcula os kg de cada alimento por dia na ração de melhor custo-benefício: a mais barata entre as que atendem todas as exigências do NASEM 2021. É um problema de programação não linear com variáveis contínuas, resolvido em dois estágios (PL sequencial com região de confiança, depois SLSQP). A ração satisfaz as condições KKT, ou seja, é um ótimo local. O ótimo global não foi provado.
 
+![Déficit de vacas ao longo do ano: RuFaS original vs solver](docs/img/grafico_deficit_no_tempo.png)
+
 ## Como rodar
 
 Requer Python 3.12 ou 3.13. Este repositório é o RuFaS completo com o solver já integrado, então não precisa clonar mais nada.

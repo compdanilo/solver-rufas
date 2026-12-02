@@ -17,6 +17,8 @@ $$\min_x C = p_1 x_1 + p_2 x_2 + \dots + p_7 x_7$$
 
 em que $p_1,\dots,p_7$ são os preços dos 7 alimentos do cardápio base (R\$ por kg de matéria seca) e $x_1,\dots,x_7$ as quantidades de cada um. O custo é a soma de preço vezes quilos de cada alimento.
 
+![Função objetivo: custo da ração em função das quantidades](img/grafico_funcao_objetivo.png)
+
 **Restrições.**
 
 $$g_i(x)\ge 0,\quad i=1,\dots,m \qquad l_j\le x_j\le u_j$$
@@ -99,9 +101,13 @@ O déficit do RuFaS original fica entre 39% e 51% o ano todo, e o do solver entr
 
 Para separar o efeito de *otimizar* do de *individualizar*, uma ração única otimizada pelo mesmo solver (exigência média do curral) deixa 31 das 78 vacas do curral capturado em déficit, contra 38 do RuFaS e 10 do solver individual: o ganho vem de individualizar.
 
+![Déficit de vacas ao longo dos 365 dias, RuFaS original vs solver](img/grafico_deficit_no_tempo.png)
+
 ## 8. Sensibilidade
 
 **No ambiente simulado (365 dias).** Um dado por vez: preço de cinco alimentos (−20% e +20%) e intervalo de formulação (15 e 60 dias). O solver reduz o déficit em todos os 13 cenários (de 42–46% para 18–25%). O custo acompanha o preço do alimento que domina a ração (silagem de gramínea: −20% leva o custo do solver de R$ 15,72 para R$ 13,52; +20% leva a R$ 17,11). Preços do milho e do farelo de sangue quase não mexem no custo. Reformular a cada 15 ou 60 dias não muda o resultado de forma relevante. A tabela completa está em `docs/DADOS.md` e no front end.
+
+![Sensibilidade nos 13 cenários simulados](img/grafico_sensibilidade_cenarios.png)
 
 **No curral capturado (78 vacas, solver).** Custo médio base R$ 16,38 nas 65 vacas com solução.
 
@@ -116,6 +122,8 @@ Para separar o efeito de *otimizar* do de *individualizar*, uma ração única o
 | Exigência de proteína −10% / +10% | 65 / 65 | −0,9% / +1,0% |
 
 A dieta só muda quando o preço cruza o de um substituto: com +20% na gramínea (R$ 0,54, acima dos R$ 0,50 da leguminosa), o solver troca cerca de 24 kg de gramínea por leguminosa. A exigência de energia é o dado mais sensível, porque é restrição ativa em todas as vacas e é quadrática (custo marginal crescente), o que combina com o preço-sombra mediano de R$ 0,25 por Mcal. Os preços que mais merecem cotação real são os da silagem de gramínea, da silagem de milho e do milho grão.
+
+![Sensibilidade do custo aos preços](img/grafico_sensibilidade_precos.png)
 
 ## 9. Integração ao RuFaS
 
